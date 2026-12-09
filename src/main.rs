@@ -43,9 +43,34 @@ fn fetch_commits(limit: usize) -> Result<Vec<Commit>, String> {
     Ok(commits)
 }
 
+fn fetch_commit_diff(hash: &str) -> Result<String, String> {
+    let output = Command::new("git")
+        .arg("show")
+        .arg(hash)
+        .output()
+        .map_err(|e| e.to_string())?;
+
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("git failed: {}", err_msg));
+    }
+
+    let diff = String::from_utf8_lossy(&output.stdout).to_string();
+
+    Ok(diff)
+}
+
 fn main() {
     match fetch_commits(5) {
-        Ok(commits) => println!("{:#?}", commits),
+        Ok(commits) => {
+            println!("{:#?}", commits);
+            if let Some(first) = commits.first() {
+                match fetch_commit_diff(&first.hash) {
+                    Ok(diff) => println!("{}", diff),
+                    Err(err) => eprintln!("Error: {}", err),
+                }
+            }
+        }
         Err(err) => eprintln!("Error: {}", err),
     }
 }
