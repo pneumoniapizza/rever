@@ -59,3 +59,19 @@ pub fn fetch_commit_diff(hash: &str) -> Result<String, String> {
 
     Ok(diff)
 }
+
+pub fn revert_commit(hash: &str) -> Result<String, String> {
+    let output = Command::new("git")
+        .arg("revert")
+        .arg("--no-edit")
+        .arg(hash)
+        .output()
+        .map_err(|e| e.to_string())?;
+
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("git failed: {}", err_msg));
+    }
+
+    Ok(format!("Reverted commit {}", hash))
+}
