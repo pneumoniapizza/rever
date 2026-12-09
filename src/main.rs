@@ -8,24 +8,25 @@ struct Commit {
     message: String,
 }
 
-fn main() {
-    // basic command parser (static)
+fn fetch_commits(limit: usize) -> Result<Vec<Commit>, String> {
     let output = Command::new("git")
         .arg("log")
         .arg("-n")
-        .arg("3")
+        .arg(limit.to_string())
         .arg("--pretty=format:%h|%an|%ar|%s")
         .output()
-        .unwrap();
+        .map_err(|e| e.to_string())?;
+
+    if !output.status.success() {
+        let err_msg = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("git failed: {}", err_msg));
+    }
 
     let text = String::from_utf8_lossy(&output.stdout);
-
     let mut commits: Vec<Commit> = Vec::new();
 
     for line in text.lines() {
-        let parts: Vec<&str> = line
-            .split('|')
-            .collect();
+        let parts: Vec<&str> = line.split('|').collect();
 
         if parts.len() == 4 {
             let new_commit = Commit {
@@ -39,5 +40,12 @@ fn main() {
         }
     }
 
-    println!("{:#?}", commits);
+    Ok(commits)
+}
+
+fn main() {
+    match fetch_commits(5) {
+        Ok(commits) => println!("{:#?}", commits),
+        Err(err) => eprintln!("Error: {}", err),
+    }
 }
